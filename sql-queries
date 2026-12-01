@@ -1,0 +1,117 @@
+SHOW DATABASES;
+USE SALES;
+
+SELECT * FROM RETAIL_SALES;
+-- Find all customers whose total sales amount is greater than the average sales amount of all transactions ?
+SELECT CUSTOMER_ID
+FROM RETAIL_SALES
+GROUP BY CUSTOMER_ID
+HAVING SUM(SALES_AMOUNT)<(SELECT 
+						  AVG(SALES_AMOUNT) AS AVG_AMOUNT
+                          FROM RETAIL_SALES);
+                          
+-- Find the product category that has the highest total sales amount.
+SELECT CATEGORY,total_sales
+FROM( SELECT CATEGORY,SUM(SALES_AMOUNT) AS TOTAL_SALES
+FROM RETAIL_SALES
+GROUP BY CATEGORY) AS CATEOGRY_PRD
+WHERE TOTAL_SALES=(SELECT MAX(TOTAL_SALES)
+				   FROM (SELECT CATEGORY,SUM(SALES_AMOUNT) AS TOTAL_SALES
+				   FROM RETAIL_SALES
+				   GROUP BY CATEGORY
+                         ) as t
+		          );
+
+-- Find customers who have made more transactions than the average number of transactions made by all customers.
+SELECT CUSTOMER_ID
+FROM (SELECT CUSTOMER_ID,COUNT(TRANSACTION_ID) TOTAL_TRANS
+	  FROM RETAIL_SALES
+      GROUP BY CUSTOMER_ID) AS TOTAL_CUSTOMER
+WHERE TOTAL_TRANS>(SELECT AVG(TOTAL_TRANS)
+				   FROM ( SELECT CUSTOMER_ID,COUNT(TRANSACTION_ID) TOTAL_TRANS
+						   FROM RETAIL_SALES
+						  GROUP BY CUSTOMER_ID) AS T
+				);
+
+-- Find the product category and product name of products whose sales amount is greater
+-- than the average sales amount of their own category ?
+
+SELECT CATEGORY,PRODUCT_NAME,SALES_AMOUNT
+FROM RETAIL_SALES R
+WHERE SALES_AMOUNT > (
+SELECT AVG(SALES_AMOUNT)
+FROM RETAIL_SALES C
+WHERE R.CATEGORY=C.CATEGORY
+);
+
+-- Find the customers whose sales amount is greater than the average sales amount of their own customer.
+
+SELECT CUSTOMER_ID,SALES_AMOUNT
+FROM RETAIL_SALES C
+WHERE SALES_AMOUNT > (
+SELECT AVG(SALES_AMOUNT)
+FROM RETAIL_SALES R
+WHERE C.CUSTOMER_ID=R.CUSTOMER_ID
+);
+
+-- Find the details of customers whose sales amount is greater than the highest sales amount recorded in the Beauty category.
+
+select customer_id,sales_amount
+from retail_sales
+where sales_amount > (select max(sales_amount)
+from retail_sales
+where category like 'Beauty');
+
+
+-- Find the customers whose SALES_AMOUNT is greater than at least one sales amount in the Electronics category.
+SELECT CUSTOMER_ID,CATEGORY,SALES_AMOUNT
+FROM RETAIL_SALES
+WHERE SALES_AMOUNT >ALL (SELECT SALES_AMOUNT
+FROM RETAIL_SALES
+WHERE CATEGORY='ELECTRONICS');
+
+
+-- Find the customers who have purchased products from the Electronics category and display the total number of transactions made by each customer? 
+
+SELECT CUSTOMER_ID,TOTAL_NUM
+FROM(SELECT CUSTOMER_ID,COUNT(TRANSACTION_ID) AS TOTAL_NUM
+	 FROM RETAIL_SALES
+     WHERE CATEGORY='ELECTRONICS'
+     GROUP BY CUSTOMER_ID
+     ) AS F;
+ -- Find the customers whose total sales amount is greater than the average total sales amount of all customers ?
+
+SELECT CUSTOMER_ID,SUM(SALES_AMOUNT)
+FROM RETAIL_SALES
+GROUP BY CUSTOMER_ID
+HAVING SUM(SALES_AMOUNT) >ALL (SELECT AVG(SALES_AMOUNT)
+						   FROM (
+                           SELECT CUSTOMER_ID,SUM(SALES_AMOUNT) AS TOTAL
+                           FROM RETAIL_SALES
+                           GROUP BY CUSTOMER_ID) AS T);
+
+
+-- Find the product names whose total sales amount is greater than the average total sales amount of all products ?
+SELECT PRODUCT_NAME,TOTAL
+FROM (SELECT PRODUCT_NAME,SUM(SALES_AMOUNT) AS TOTAL
+FROM RETAIL_SALES
+GROUP BY PRODUCT_NAME
+HAVING SUM(SALES_AMOUNT) >ALL (SELECT AVG(TOTAL)
+FROM(SELECT PRODUCT_NAME,SUM(SALES_AMOUNT) TOTAL
+FROM RETAIL_SALES
+GROUP BY PRODUCT_NAME) AS TOTAL_SALES 
+)) AS MAIN;
+
+-- FRIST 3 & LAST 3 ROWS ?
+(
+SELECT *
+FROM RETAIL_SALES
+ORDER BY TRANSACTION_ID ASC
+LIMIT 3
+)
+UNION ALL (SELECT *
+FROM RETAIL_SALES
+ORDER BY TRANSACTION_ID DESC
+LIMIT 3
+)
+ORDER BY TRANSACTION_ID ASC ;
